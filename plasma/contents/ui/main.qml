@@ -1,6 +1,6 @@
 import QtQuick 6.0
+import QtQuick.Effects 6.0
 import org.kde.plasma.plasmoid 6.0
-import "org/neonlightning/flyingsymbols/renderer" as Renderer
 
 WallpaperItem {
     id: root
@@ -9,9 +9,9 @@ WallpaperItem {
         const value = settings[name]
         return value === undefined || value === null ? fallback : value
     }
-
-    readonly property int iconStyles: ((setting("IconStyles", 13) & 127) || 13)
+    readonly property int iconStyles: ((setting("IconStyles", undefined) ?? 13) & 127) || 13
     readonly property var glyphSets: ["☠", "", "", "", "XO", "⚑⚐", "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀ01234567"]
+    readonly property var vectorMasks: ["", "skull-only.svg", "anarchy.svg", "lightning-flat.svg"]
     readonly property var enabledIcons: glyphSets.map((glyph, index) => index)
         .filter(index => (iconStyles & (1 << index)) !== 0)
 
@@ -31,16 +31,15 @@ WallpaperItem {
         return Qt.rect((glyph % 8) * 200, Math.floor(glyph / 8) * 200, 200, 200)
     }
 
-    readonly property int iconCount: Math.max(1, Math.min(150,
-        (setting("IconCount", setting("SkullCount", 60)) || setting("SkullCount", 60) || 60)))
+    readonly property int iconCount: Math.max(1, Math.min(150, (setting("IconCount", undefined) || setting("SkullCount", undefined) || 60)))
     readonly property int speedPixels: {
-        const speed = setting("SpeedPixelsPerSecond", 0)
-        const legacy = setting("SpeedPercent", 0)
+        const speed = setting("SpeedPixelsPerSecond", undefined) ?? 0
+        const legacy = setting("SpeedPercent", undefined) ?? 0
         return Math.max(1, Math.min(3000, speed || (legacy > 0 ? Math.round(legacy * 1.5) : 450)))
     }
-    readonly property bool randomizeSpeed: setting("RandomizeSpeed", true)
-    readonly property int minimumSpeed: clampSpeed(setting("MinimumSpeedPixelsPerSecond", 20))
-    readonly property int maximumSpeed: clampSpeed(setting("MaximumSpeedPixelsPerSecond", 500))
+    readonly property bool randomizeSpeed: setting("RandomizeSpeed", undefined) ?? true
+    readonly property int minimumSpeed: clampSpeed(setting("MinimumSpeedPixelsPerSecond", undefined) ?? 20)
+    readonly property int maximumSpeed: clampSpeed(setting("MaximumSpeedPixelsPerSecond", undefined) ?? 500)
 
     function clampSpeed(value) {
         return Math.max(1, Math.min(3000, value))
@@ -54,10 +53,10 @@ WallpaperItem {
         return lower + Math.floor(Math.random() * (upper - lower + 1))
     }
 
-    readonly property int sizePercent: clampSize(setting("SizePercent", 100))
-    readonly property bool randomizeSize: setting("RandomizeSize", true)
-    readonly property int minimumSize: clampSize(setting("MinimumSizePercent", 10))
-    readonly property int maximumSize: clampSize(setting("MaximumSizePercent", 200))
+    readonly property int sizePercent: clampSize(setting("SizePercent", undefined) ?? 100)
+    readonly property bool randomizeSize: setting("RandomizeSize", undefined) ?? true
+    readonly property int minimumSize: clampSize(setting("MinimumSizePercent", undefined) ?? 10)
+    readonly property int maximumSize: clampSize(setting("MaximumSizePercent", undefined) ?? 200)
 
     function clampSize(value) {
         return Math.max(10, Math.min(300, value))
@@ -71,12 +70,13 @@ WallpaperItem {
         return lower + Math.floor(Math.random() * (upper - lower + 1))
     }
 
-    readonly property int trailMs: Math.max(0, Math.min(600, setting("TrailMilliseconds", 256)))
-    // The renderer paints these samples inside one item per symbol.
+    readonly property int trailMs: Math.max(0, Math.min(600, setting("TrailMilliseconds", undefined) ?? 256))
+    // Keep Qt Quick's per-symbol scenegraph small enough for the lock screen.
+    // The tail length stays user controlled while long trails use wider spacing.
     readonly property int trailSamples: Math.min(2, Math.ceil(trailMs / 32))
     readonly property int colorMode: {
-        const mode = setting("ColorMode", -1)
-        const legacy = setting("Multicolor", "")
+        const mode = setting("ColorMode", undefined) ?? -1
+        const legacy = setting("Multicolor", undefined) ?? ""
         return mode < 0 ? (legacy === "" ? 2 : (legacy === "false" || legacy === "0" ? 1 : 0)) : mode
     }
     function cycleColor(seed, stop) {
@@ -87,14 +87,21 @@ WallpaperItem {
         return Qt.rgba(((value >>> 16) & 255) / 255, ((value >>> 8) & 255) / 255, (value & 255) / 255, 1)
     }
 
-    readonly property color selectedColor: setting("IconColor", setting("SkullColor", "#ff5b70")) || "#ff5b70"
+    readonly property color selectedColor: setting("IconColor", undefined) || setting("SkullColor", undefined) || "#ff5b70"
     readonly property var iconColors: [
         "#ff5b70", "#ff9c43", "#ffe060", "#9bff68", "#48f5be",
         "#50d6ff", "#6d8fff", "#bc7bff", "#ff71da"
     ]
-    readonly property int backgroundMode: setting("BackgroundMode", 0)
-    readonly property color backgroundColor: setting("BackgroundColor", "#000000")
-    readonly property string backgroundImage: setting("BackgroundImage", "")
+    readonly property var tintedVectorNames: ["", "skull", "anarchy", "lightning"]
+
+    function tintedVectorPath(style, colorIndex) {
+        const name = tintedVectorNames[style] ?? ""
+        return name ? `tints/${name}-${colorIndex}.svg` : ""
+    }
+
+    readonly property int backgroundMode: setting("BackgroundMode", undefined) ?? 0
+    readonly property color backgroundColor: setting("BackgroundColor", undefined) ?? "#000000"
+    readonly property string backgroundImage: setting("BackgroundImage", undefined) ?? ""
 
     TextMetrics {
         id: iconMetrics
@@ -163,14 +170,14 @@ WallpaperItem {
             id: icons
             model: root.iconCount
 
-            delegate: Renderer.FlyingSymbolItem {
+            delegate: Item {
                 id: icon
-                assetRoot: Qt.resolvedUrl("./")
                 property real originX
                 property real originY
                 property real depth
                 property real age
                 property int speed
+                property int iconStyle
                 property int glyphSeed
                 property real sizeScale: 1
                 readonly property real rayX: originX * field.width
@@ -232,88 +239,92 @@ WallpaperItem {
                             Math.abs(originY * field.height * 0.46 / depth) > field.height / 2 + margin) {
                         spawn(false)
                     }
-                    updateMarks()
                 }
 
-                function updateMarks() {
-                    const nextMarks = []
-                    let left = Number.POSITIVE_INFINITY
-                    let top = Number.POSITIVE_INFINITY
-                    let right = Number.NEGATIVE_INFINITY
-                    let bottom = Number.NEGATIVE_INFINITY
+                Component.onCompleted: spawn(true)
+                Repeater {
+                    model: root.trailSamples + 1
 
-                    for (let index = 0; index <= root.trailSamples; ++index) {
-                        const fraction = root.trailSamples > 0 ?
+                    delegate: Item {
+                        id: sample
+                        required property int index
+                        readonly property real fraction: root.trailSamples > 0 ?
                             (root.trailSamples - index) / root.trailSamples : 0
-                        const delay = fraction * root.trailMs / 1000
-                        const inverseDepth = 1 / depth - depthRate * delay
-                        if (age < delay || inverseDepth <= 0)
-                            continue
+                        readonly property real delay: fraction * root.trailMs / 1000
+                        readonly property real inverseDepth: 1 / icon.depth - icon.depthRate * delay
+                        readonly property real sampleDepth: inverseDepth > 0 ? 1 / inverseDepth : 1
+                        readonly property real shade: Math.min(1, 0.56 + 0.28 / (0.45 + sampleDepth))
+                        visible: icon.age >= delay && inverseDepth > 0
+                        readonly property real glyphSize: Math.max(2, icon.unitGlyphSize / sampleDepth)
+                        readonly property string vectorMask: root.vectorMasks[icon.iconStyle] ?? ""
+                        readonly property string tintedVector: root.colorMode === 0 && vectorMask !== "" ?
+                            root.tintedVectorPath(icon.iconStyle, icon.randomTintIndex) : ""
+                        readonly property bool pride: root.colorMode === 3
+                        readonly property string symbol: root.symbolFor(icon.iconStyle, icon.glyphSeed, icon.age - delay)
+                        readonly property color tint: icon.tintAt(icon.age - delay)
+                        readonly property color shadedTint: Qt.rgba(tint.r * shade, tint.g * shade, tint.b * shade, 1)
+                        readonly property real widthScale: pride ? 1.22 : (vectorMask ? 1 : iconMetrics.boundingRect.width / 100)
+                        readonly property real heightScale: pride ? 1.22 : (vectorMask ? 1 : iconMetrics.boundingRect.height / 100)
+                        readonly property real rearOffset: Math.max(0, icon.headSize - glyphSize) * 0.5 *
+                            (Math.abs(icon.directionX) * widthScale + Math.abs(icon.directionY) * heightScale)
+                        opacity: icon.spawnOpacity(icon.age - delay) *
+                            (index === root.trailSamples ? 1 : (78 - 51 * fraction) / 255)
+                        x: field.width / 2 + icon.rayX * 0.46 / sampleDepth - icon.directionX * rearOffset
+                        y: field.height / 2 + icon.rayY * 0.46 / sampleDepth - icon.directionY * rearOffset
 
-                        const sampleDepth = 1 / inverseDepth
-                        const shade = Math.min(1, 0.56 + 0.28 / (0.45 + sampleDepth))
-                        const glyphSize = Math.max(2, unitGlyphSize / sampleDepth)
-                        const isPride = root.colorMode === 3
-                        const isVector = iconStyle >= 1 && iconStyle <= 3
-                        const widthScale = isPride ? 1.22 :
-                            (isVector ? 1 : iconMetrics.boundingRect.width / 100)
-                        const heightScale = isPride ? 1.22 :
-                            (isVector ? 1 : iconMetrics.boundingRect.height / 100)
-                        const rearOffset = Math.max(0, headSize - glyphSize) * 0.5 *
-                            (Math.abs(directionX) * widthScale + Math.abs(directionY) * heightScale)
-                        const centerX = field.width / 2 + rayX * 0.46 / sampleDepth - directionX * rearOffset
-                        const centerY = field.height / 2 + rayY * 0.46 / sampleDepth - directionY * rearOffset
-                        const markWidth = glyphSize * widthScale
-                        const markHeight = glyphSize * heightScale
-                        const x = centerX - markWidth / 2
-                        const y = centerY - markHeight / 2
-                        const color = tintAt(age - delay)
-                        const tile = root.prideTile(iconStyle,
-                            root.symbolFor(iconStyle, glyphSeed, age - delay))
+                        Text {
+                            anchors.centerIn: parent
+                            visible: !sample.pride && !sample.vectorMask
+                            color: sample.shadedTint
+                            text: sample.symbol + "\uFE0E"
+                            font.family: icon.iconStyle === 6 ? "Noto Sans CJK JP" : "DejaVu Sans"
+                            font.pixelSize: sample.glyphSize
+                        }
 
-                        nextMarks.push({
-                            x: x,
-                            y: y,
-                            width: markWidth,
-                            height: markHeight,
-                            opacity: spawnOpacity(age - delay) *
-                                (index === root.trailSamples ? 1 : (78 - 51 * fraction) / 255) * shade,
-                            color: color,
-                            symbol: root.symbolFor(iconStyle, glyphSeed, age - delay) + "\uFE0E",
-                            fontFamily: iconStyle === 6 ? "Noto Sans CJK JP" : "DejaVu Sans",
-                            pride: isPride,
-                            tileX: tile.x,
-                            tileY: tile.y
-                        })
-                        left = Math.min(left, x)
-                        top = Math.min(top, y)
-                        right = Math.max(right, x + markWidth)
-                        bottom = Math.max(bottom, y + markHeight)
+                        Image {
+                            anchors.centerIn: parent
+                            visible: sample.tintedVector !== ""
+                            source: sample.tintedVector
+                            sourceSize: Qt.size(160, 160)
+                            width: sample.glyphSize
+                            height: width
+                            opacity: sample.shade
+                        }
+
+                        Loader {
+                            anchors.centerIn: parent
+                            active: !sample.pride && sample.tintedVector === "" && sample.vectorMask !== ""
+                            width: sample.glyphSize
+                            height: width
+
+                            sourceComponent: Item {
+                                Image {
+                                    id: mask
+                                    anchors.fill: parent
+                                    source: sample.vectorMask
+                                    sourceSize: Qt.size(160, 160)
+                                    visible: false
+                                }
+                                MultiEffect {
+                                    anchors.fill: parent
+                                    source: mask
+                                    colorization: 1
+                                    colorizationColor: sample.shadedTint
+                                }
+                            }
+                        }
+
+                        Image {
+                            anchors.centerIn: parent
+                            visible: sample.pride
+                            source: !sample.pride ? "" : (icon.iconStyle === 0 ? "pride-skull.svg" : "pride-glyphs.png")
+                            sourceClipRect: icon.iconStyle === 0 ? Qt.rect(0, 0, 0, 0) :
+                                root.prideTile(icon.iconStyle, sample.symbol)
+                            width: sample.glyphSize * 1.22
+                            height: width
+                            opacity: sample.shade
+                        }
                     }
-
-                    if (!nextMarks.length) {
-                        marks = []
-                        width = height = 0
-                        return
-                    }
-
-                    const margin = 2
-                    left -= margin
-                    top -= margin
-                    width = right - left + margin
-                    height = bottom - top + margin
-                    x = left
-                    y = top
-                    for (let i = 0; i < nextMarks.length; ++i) {
-                        nextMarks[i].x -= left
-                        nextMarks[i].y -= top
-                    }
-                    marks = nextMarks
-                }
-
-                Component.onCompleted: {
-                    spawn(true)
-                    updateMarks()
                 }
             }
         }

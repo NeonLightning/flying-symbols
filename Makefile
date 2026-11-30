@@ -11,4 +11,4 @@ LDLIBS += $(shell $(PKG_CONFIG) --libs $(PACKAGES))
 all: $(OUTPUT)
 
 $(OUTPUT): flying-symbols.c settings.c settings.h icon-styles.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ flying-symbols.c settings.c $(LDLIBS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ flying-symbols.c settings.c $(LDLIBS)\n
