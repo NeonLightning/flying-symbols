@@ -34,7 +34,7 @@ bundle_dependencies() {
     awk '$2 == "=>" && $3 ~ /^\// {print $1, $3}' "$work/dependencies" |
         while read -r soname path; do
             case "$soname" in
-                libc.so.*|libm.so.*|libpthread.so.*|libdl.so.*|librt.so.*|libresolv.so.*|libutil.so.*|libnss_*.so.*|\
+                ld-linux-*.so.*|*/ld-linux-*.so.*|libc.so.*|libm.so.*|libpthread.so.*|libdl.so.*|librt.so.*|libresolv.so.*|libutil.so.*|libnss_*.so.*|\
                 libGL.so.*|libGLX.so.*|libGLdispatch.so.*|libEGL.so.*|libGLESv*.so.*|libvulkan.so.*|\
                 libdrm.so.*|libgbm.so.*|libwayland-*.so.*|libxcb*.so.*|libX11*.so.*)
                     continue
@@ -57,12 +57,12 @@ for loader in "$loader_dir"/*.so; do
 done
 "$loader_query" "$loader_dir"/*.so |
     sed "s|^\"$loader_dir/|\"/proc/self/fd/8/usr/lib/pixbuf-loaders/|" > "$usr/etc/pixbuf.cache"
-grep -q '/proc/self/fd/8/usr/lib/pixbuf-loaders/libpixbufloader-svg.so' "$usr/etc/pixbuf.cache"
 
-for font in /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf; do
-    cp -- "$font" "$usr/share/fonts/"
-    printf '%s\n' "$font" >> "$work/bundled-files"
-done
+
+font=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+[ -r "$font" ] || font=/usr/share/fonts/TTF/DejaVuSans.ttf
+cp -- "$font" "$usr/share/fonts/"
+printf '%s\n' "$font" >> "$work/bundled-files"
 cp -- "$project/assets/NotoSansCJK-Matrix.otf" "$usr/share/fonts/"
 printf '%s\n' /usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc >> "$work/bundled-files"
 cp -- /usr/share/X11/locale/en_US.UTF-8/Compose "$usr/share/X11/locale/en_US.UTF-8/Compose"

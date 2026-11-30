@@ -167,7 +167,7 @@ ColumnLayout {
             Controls.ComboBox {
                 id: colorMode
                 Kirigami.FormData.label: qsTr("Color mode")
-                model: [qsTr("Multicolor"), qsTr("Single color"), qsTr("Color cycle"), qsTr("Pride rainbow")]
+                model: [qsTr("Multicolor"), qsTr("Single color"), qsTr("Color cycle"), qsTr("Pride rainbow"), qsTr("Pride flags (random)")]
                 currentIndex: root.cfg_ColorMode < 0 ?
                     (root.cfg_Multicolor === "" ? 2 : (root.cfg_Multicolor === "false" || root.cfg_Multicolor === "0" ? 1 : 0)) :
                     root.cfg_ColorMode

@@ -10,6 +10,24 @@ WallpaperItem {
     readonly property var enabledIcons: glyphSets.map((glyph, index) => index)
         .filter(index => (iconStyles & (1 << index)) !== 0)
 
+    property var prideFlagOrder: []
+    property int prideFlagPosition: 30
+
+    function nextPrideFlag() {
+        if (prideFlagPosition >= 30) {
+            const order = Array.from({length: 30}, (_, index) => index)
+            for (let i = order.length - 1; i > 0; --i) {
+                const j = Math.floor(Math.random() * (i + 1))
+                const value = order[i]
+                order[i] = order[j]
+                order[j] = value
+            }
+            prideFlagOrder = order
+            prideFlagPosition = 0
+        }
+        return prideFlagOrder[prideFlagPosition++]
+    }
+
     function symbolFor(style, seed, age) {
         const symbols = glyphSets[style]
         if (!symbols.length)
@@ -170,6 +188,7 @@ WallpaperItem {
                 property int speed
                 property int iconStyle
                 property int glyphSeed
+                property int prideFlag
                 property real sizeScale: 1
                 readonly property real rayX: originX * field.width
                 readonly property real rayY: originY * field.height
@@ -198,6 +217,7 @@ WallpaperItem {
                     sizeScale = root.iconSize() / 100
                     iconStyle = root.enabledIcons[Math.floor(Math.random() * root.enabledIcons.length)]
                     glyphSeed = Math.floor(Math.random() * 0x10000000)
+                    prideFlag = root.nextPrideFlag()
                 }
 
                 function spawnOpacity(sampleAge) {
@@ -242,18 +262,20 @@ WallpaperItem {
                         readonly property string tintedVector: root.colorMode === 0 && vectorMask !== "" ?
                             root.tintedVectorPath(icon.iconStyle, icon.randomTintIndex) : ""
                         readonly property bool pride: root.colorMode === 3
+                        readonly property bool prideFlags: root.colorMode === 4
+                        readonly property bool prideStyle: pride || prideFlags
                         readonly property string symbol: root.symbolFor(icon.iconStyle, icon.glyphSeed, icon.age)
                         readonly property color tint: icon.tintAt(icon.age)
                         readonly property color shadedTint: Qt.rgba(tint.r * shade, tint.g * shade, tint.b * shade, 1)
-                        readonly property real widthScale: pride ? 1.22 : (vectorMask ? 1 : iconMetrics.boundingRect.width / 100)
-                        readonly property real heightScale: pride ? 1.22 : (vectorMask ? 1 : iconMetrics.boundingRect.height / 100)
+                        readonly property real widthScale: prideStyle ? 1.22 : (vectorMask ? 1 : iconMetrics.boundingRect.width / 100)
+                        readonly property real heightScale: prideStyle ? 1.22 : (vectorMask ? 1 : iconMetrics.boundingRect.height / 100)
                         opacity: icon.spawnOpacity(icon.age)
                         x: field.width / 2 + icon.rayX * 0.46 / sampleDepth
                         y: field.height / 2 + icon.rayY * 0.46 / sampleDepth
 
                         Text {
                             anchors.centerIn: parent
-                            visible: !sample.pride && !sample.vectorMask
+                            visible: !sample.prideStyle && !sample.vectorMask
                             color: sample.shadedTint
                             text: sample.symbol + "\uFE0E"
                             font.family: icon.iconStyle === 6 ? "Noto Sans CJK JP" : "DejaVu Sans"
@@ -272,7 +294,7 @@ WallpaperItem {
 
                         Loader {
                             anchors.centerIn: parent
-                            active: !sample.pride && sample.tintedVector === "" && sample.vectorMask !== ""
+                            active: !sample.prideStyle && sample.tintedVector === "" && sample.vectorMask !== ""
                             width: sample.glyphSize
                             height: width
 
@@ -295,8 +317,8 @@ WallpaperItem {
 
                         Image {
                             anchors.centerIn: parent
-                            visible: sample.pride
-                            source: !sample.pride ? "" : (icon.iconStyle === 0 ? "pride-skull.svg" : "pride-glyphs.png")
+                            visible: sample.prideStyle
+                            source: sample.prideFlags ? (icon.iconStyle === 0 ? "flags/skull-" + icon.prideFlag.toString().padStart(2, "0") + ".svg" : "flags/glyphs-" + icon.prideFlag.toString().padStart(2, "0") + ".png") : (icon.iconStyle === 0 ? "pride-skull.svg" : "pride-glyphs.png")
                             sourceClipRect: icon.iconStyle === 0 ? Qt.rect(0, 0, 0, 0) :
                                 root.prideTile(icon.iconStyle, sample.symbol)
                             width: sample.glyphSize * 1.22

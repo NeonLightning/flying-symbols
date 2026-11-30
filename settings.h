@@ -18,7 +18,7 @@ typedef struct {
 } Monitor;
 
 typedef enum {
-    COLOR_RANDOM, COLOR_SINGLE, COLOR_CYCLE, COLOR_PRIDE
+    COLOR_RANDOM, COLOR_SINGLE, COLOR_CYCLE, COLOR_PRIDE, COLOR_PRIDE_FLAGS
 } ColorMode;
 
 typedef enum {

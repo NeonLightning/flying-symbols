@@ -3,12 +3,15 @@
 #include <SDL_ttf.h>
 #include <fontconfig/fontconfig.h>
 #include <gdk-pixbuf/gdk-pixbuf.h>
+#include <librsvg/rsvg.h>
 #include <glib/gstdio.h>
 #include <signal.h>
+#include <string.h>
 #include <stdlib.h>
 #include <errno.h>
 #include <unistd.h>
 #include "settings.h"
+#include "pride-flags.h"
 
 static volatile sig_atomic_t stop_requested;
 
@@ -126,10 +129,7 @@ static const struct {
     {0, 1}, {1, 1}, {2, 1}, {3, 1}, {4, 2}, {6, 2}, {8, 24}
 };
 
-typedef struct {
-    SDL_Texture *texture;
-    double aspect;
-} Glyph;
+typedef struct { SDL_Texture *texture; SDL_Surface *mask; double aspect; } Glyph;
 
 typedef struct {
     double x, y, z;
@@ -139,42 +139,16 @@ typedef struct {
     int icon_style;
     Uint32 glyph_seed;
     SDL_Color color;
+    int pride_flag;
 } Particle;
 
-static SDL_Surface *pride_glyph(SDL_Surface *glyph)
+static SDL_Surface *pride_glyph(SDL_Surface *glyph,int flag)
 {
-    static const Uint8 bands[][3] = {
-        {228, 3, 3}, {255, 140, 0}, {255, 237, 0},
-        {0, 128, 38}, {0, 77, 255}, {117, 7, 135}
-    };
-    SDL_Surface *surface = SDL_ConvertSurfaceFormat(glyph, SDL_PIXELFORMAT_RGBA32, 0);
-    if (!surface)
-        return NULL;
-
-    if (SDL_LockSurface(surface) < 0) {
-        SDL_FreeSurface(surface);
-        return NULL;
-    }
-    int top = surface->h;
-    int bottom = -1;
-    for (int y = 0; y < surface->h; ++y) {
-        Uint8 *row = (Uint8 *)surface->pixels + y * surface->pitch;
-        for (int x = 0; x < surface->w; ++x) {
-            if (row[x * 4 + 3]) {
-                top = SDL_min(top, y);
-                bottom = y;
-                break;
-            }
-        }
-    }
-    for (int y = top; y <= bottom; ++y) {
-        Uint8 *row = (Uint8 *)surface->pixels + y * surface->pitch;
-        int band = (y - top) * (int)SDL_arraysize(bands) / (bottom - top + 1);
-        for (int x = 0; x < surface->w; ++x)
-            SDL_memcpy(row + x * 4, bands[band], 3);
-    }
-    SDL_UnlockSurface(surface);
-    return surface;
+ SDL_Surface *s=SDL_ConvertSurfaceFormat(glyph,SDL_PIXELFORMAT_RGBA32,0); if(!s)return NULL;
+ if(SDL_LockSurface(s)<0){SDL_FreeSurface(s);return NULL;} int top=s->h,bottom=-1;
+ for(int y=0;y<s->h;y++){Uint8*r=(Uint8*)s->pixels+y*s->pitch;for(int x=0;x<s->w;x++)if(r[x*4+3]){top=SDL_min(top,y);bottom=y;break;}}
+ int bands=flag_bands[flag]; for(int y=top;y<=bottom;y++){Uint8*r=(Uint8*)s->pixels+y*s->pitch;int band=(y-top)*bands/(bottom-top+1);for(int x=0;x<s->w;x++)SDL_memcpy(r+x*4,flag_rgb[flag][band],3);}
+ SDL_UnlockSurface(s);return s;
 }
 
 static SDL_Surface *vector_glyph(int style)
@@ -197,17 +171,27 @@ static SDL_Surface *vector_glyph(int style)
         "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 100 100'>"
         "<path fill='white' fill-rule='%s' d='%s'/></svg>",
         style == ICON_SKULL ? "evenodd" : "nonzero", paths[style]);
-    GInputStream *stream = g_memory_input_stream_new_from_data(svg, -1, g_free);
-    GdkPixbuf *image = gdk_pixbuf_new_from_stream(stream, NULL, NULL);
-    g_object_unref(stream);
-    if (!image)
+    GError *error = NULL;
+    RsvgHandle *handle = rsvg_handle_new_from_data((const guint8 *)svg, strlen(svg), &error);
+    g_free(svg);
+    if (!handle) {
+        if (error) g_error_free(error);
         return NULL;
-    SDL_Surface *pixels = SDL_CreateRGBSurfaceWithFormatFrom(gdk_pixbuf_get_pixels(image),
-        gdk_pixbuf_get_width(image), gdk_pixbuf_get_height(image), 32,
-        gdk_pixbuf_get_rowstride(image), SDL_PIXELFORMAT_RGBA32);
+    }
+    cairo_surface_t *image = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 160, 160);
+    cairo_t *context = cairo_create(image);
+    RsvgRectangle viewport = {0, 0, 160, 160};
+    gboolean rendered = rsvg_handle_render_document(handle, context, &viewport, &error);
+    cairo_destroy(context);
+    cairo_surface_flush(image);
+    SDL_Surface *pixels = rendered ? SDL_CreateRGBSurfaceWithFormatFrom(
+        cairo_image_surface_get_data(image), 160, 160, 32,
+        cairo_image_surface_get_stride(image), SDL_PIXELFORMAT_ARGB8888) : NULL;
     SDL_Surface *copy = pixels ? SDL_ConvertSurfaceFormat(pixels, SDL_PIXELFORMAT_RGBA32, 0) : NULL;
     SDL_FreeSurface(pixels);
-    g_object_unref(image);
+    cairo_surface_destroy(image);
+    g_object_unref(handle);
+    if (error) g_error_free(error);
     return copy;
 }
 
@@ -255,16 +239,12 @@ static int create_glyphs(SDL_Renderer *renderer, Glyph *cache, const Settings *s
             if (!surface)
                 return SDL_SetError("Could not render icon style %d (U+%04X)", style + 1, code);
 
-            if (settings->color_mode == COLOR_PRIDE) {
-                SDL_Surface *colored = pride_glyph(surface);
-                SDL_FreeSurface(surface);
-                surface = colored;
-                if (!surface)
-                    return -1;
-            }
             cache[index].aspect = (double)surface->w / surface->h;
-            cache[index].texture = SDL_CreateTextureFromSurface(renderer, surface);
-            SDL_FreeSurface(surface);
+            if (settings->color_mode == COLOR_PRIDE) {
+                SDL_Surface *colored=pride_glyph(surface,1); SDL_FreeSurface(surface); surface=colored;
+                if(!surface)return -1;
+            } else if(settings->color_mode==COLOR_PRIDE_FLAGS) { cache[index].mask=surface; continue; }
+            cache[index].texture=SDL_CreateTextureFromSurface(renderer,surface); SDL_FreeSurface(surface);
             if (!cache[index].texture)
                 return -1;
             SDL_SetTextureBlendMode(cache[index].texture, SDL_BLENDMODE_BLEND);
@@ -300,6 +280,21 @@ static double random_unit(void)
     return (double)rand() / RAND_MAX;
 }
 
+static int next_pride_flag(void)
+{
+    static int order[PRIDE_FLAG_COUNT];
+    static int position = PRIDE_FLAG_COUNT;
+    if (position >= PRIDE_FLAG_COUNT) {
+        for (int i = 0; i < PRIDE_FLAG_COUNT; ++i) order[i] = i;
+        for (int i = PRIDE_FLAG_COUNT - 1; i > 0; --i) {
+            int j = rand() % (i + 1);
+            int value = order[i]; order[i] = order[j]; order[j] = value;
+        }
+        position = 0;
+    }
+    return order[position++];
+}
+
 static void spawn(Particle *p, SDL_bool initial, const Settings *settings)
 {
     static const SDL_Color colors[] = {
@@ -309,6 +304,7 @@ static void spawn(Particle *p, SDL_bool initial, const Settings *settings)
     };
     p->icon_style = choose_icon(settings->icon_styles);
     p->glyph_seed = (Uint32)rand();
+    p->pride_flag = next_pride_flag();
     p->age = 0;
     p->color = settings->color_mode == COLOR_SINGLE ? settings->color : colors[rand() % SDL_arraysize(colors)];
     int spread = settings->max_speed_px - settings->min_speed_px;
@@ -399,8 +395,7 @@ static void set_tint(SDL_Texture *sprite, const Particle *icon, const Settings *
                      double depth, double age)
 {
     double shade = SDL_min(1.0, 0.56 + 0.28 / (0.45 + depth));
-    SDL_Color tint = settings->color_mode == COLOR_PRIDE ? (SDL_Color){255, 255, 255, 255}
-                                                       : tint_at(icon, settings, age);
+    SDL_Color tint = (settings->color_mode==COLOR_PRIDE||settings->color_mode==COLOR_PRIDE_FLAGS) ? (SDL_Color){255,255,255,255} : tint_at(icon,settings,age);
     SDL_SetTextureColorMod(sprite, (Uint8)(tint.r * shade), (Uint8)(tint.g * shade), (Uint8)(tint.b * shade));
 }
 
@@ -440,6 +435,7 @@ typedef struct {
     SDL_Window *window;
     SDL_Renderer *renderer;
     Glyph glyph_cache[SDL_arraysize(glyphs)];
+    Glyph pride_cache[SDL_arraysize(glyphs)][PRIDE_FLAG_COUNT];
     SDL_Texture *background;
     Particle icons[MAX_ICONS];
     Uint32 window_id;
@@ -508,6 +504,10 @@ static SDL_Color random_background(void)
                        (Uint8)(8 + rand() % 57), 255};
 }
 
+static Glyph *glyph_for_icon(Screen*s,int i,const Particle*p,const Settings*settings){
+ if(settings->color_mode!=COLOR_PRIDE_FLAGS)return &s->glyph_cache[i];
+ Glyph*g=&s->pride_cache[i][p->pride_flag];if(!g->texture){SDL_Surface*m=pride_glyph(s->glyph_cache[i].mask,p->pride_flag);if(!m)return &s->glyph_cache[i];g->aspect=s->glyph_cache[i].aspect;g->texture=SDL_CreateTextureFromSurface(s->renderer,m);SDL_FreeSurface(m);if(g->texture)SDL_SetTextureBlendMode(g->texture,SDL_BLENDMODE_BLEND);}return g->texture?g:&s->glyph_cache[i];
+}
 static void draw_frame(Screen *screen, const Settings *settings, double dt, SDL_Color background)
 {
     SDL_Renderer *renderer = screen->renderer;
@@ -535,7 +535,7 @@ static void draw_frame(Screen *screen, const Settings *settings, double dt, SDL_
         int samples = (settings->trail_ms + 31) / 32;
         double unit_height = short_side * 0.0008 * icon.size_percent;
         double head_height = glyph_height(unit_height, icon.z);
-        const Glyph *head = &screen->glyph_cache[glyph_for(&icon, icon.age)];
+        const Glyph *head = glyph_for_icon(screen,glyph_for(&icon,icon.age),&icon,settings);
         double ray = SDL_max(1.0, ray_length(&icon, width, height));
         SDL_FPoint direction = {(float)(icon.x * width / ray), (float)(icon.y * height / ray)};
         double rate = icon.speed_px / SDL_max(1.0, 0.46 * ray);
@@ -549,7 +549,7 @@ static void draw_frame(Screen *screen, const Settings *settings, double dt, SDL_
             past.z = 1.0 / inverse_depth;
             double sample_height = glyph_height(unit_height, past.z);
             double age = icon.age - delay;
-            const Glyph *sample = &screen->glyph_cache[glyph_for(&icon, age)];
+            const Glyph *sample = glyph_for_icon(screen,glyph_for(&icon,age),&icon,settings);
             SDL_FPoint center = trail_center(project(&past, width, height), direction,
                 head_height, head->aspect, sample_height, sample->aspect);
             Uint8 opacity = (Uint8)((78 - 51 * fraction) * spawn_opacity(&icon, age));
@@ -752,8 +752,9 @@ cleanup:
         for (int i = 0; i < screen_count; ++i) {
             Screen *screen = &screens[i];
             for (size_t j = 0; j < SDL_arraysize(screen->glyph_cache); ++j) {
-                if (screen->glyph_cache[j].texture)
-                    SDL_DestroyTexture(screen->glyph_cache[j].texture);
+                if(screen->glyph_cache[j].texture)SDL_DestroyTexture(screen->glyph_cache[j].texture);
+                if(screen->glyph_cache[j].mask)SDL_FreeSurface(screen->glyph_cache[j].mask);
+                for(int f=0;f<PRIDE_FLAG_COUNT;f++)if(screen->pride_cache[j][f].texture)SDL_DestroyTexture(screen->pride_cache[j][f].texture);
             }
             if (screen->background)
                 SDL_DestroyTexture(screen->background);

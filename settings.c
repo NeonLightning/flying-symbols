@@ -79,7 +79,7 @@ Settings load_settings(void)
         int multicolor = read_int(file, group, "Multicolor", -1, 0, 1);
         settings.color_mode = read_int(file, group, "ColorMode",
             multicolor < 0 ? settings.color_mode : (multicolor ? COLOR_RANDOM : COLOR_SINGLE),
-            COLOR_RANDOM, COLOR_PRIDE);
+            COLOR_RANDOM, COLOR_PRIDE_FLAGS);
         settings.background_mode = read_int(file, group, "BackgroundMode",
             BACKGROUND_SOLID, BACKGROUND_SOLID, BACKGROUND_IMAGE);
         settings.background_color = unpack_color(read_int(file, group, "BackgroundColor", 0, 0, 0xffffff));

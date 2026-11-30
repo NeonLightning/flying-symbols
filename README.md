@@ -2,7 +2,7 @@
 
 Flying Symbols is a fullscreen symbol screensaver with a configurable Plasma 6 lockscreen wallpaper.
 
-Run `./flyingsymbols` to start it, `./flyingsymbols --config` to edit settings, or `./flyingsymbols --end` to close a running instance.
+Run `./flyingsymbols` to start it, `./flyingsymbols --config` to edit settings, or `./flyingsymbols --end` to close a running instance. The color options include the original Pride rainbow and Pride flags, which shuffles 30 pride flag palettes and deals them out without repeats until reshuffling.
 
 ## Installers
 
@@ -13,8 +13,9 @@ Build them with `./package-installer.sh` and `./package-lockscreen-installer.sh`
 
 ## Source files
 
-- `flying-symbols.c`, `settings.c`, `settings.h`, and `icon-styles.h` contain the app source.
-- `plasma/` contains the integrated Plasma wallpaper package.
+- `flying-symbols.c`, `settings.c`, `settings.h`, `icon-styles.h`, and `pride-flags.h` contain the app source.
+- `plasma/` contains the integrated Plasma wallpaper package and its pride flag artwork.
+- `generate-pride-flags.py` regenerates the flag artwork and C palette table.
 - `install-lockscreen.sh` installs or updates the wallpaper package for the current user.
 - `assets/` contains the small Matrix glyph font subset and its license.
 
