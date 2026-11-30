@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
+    <kcfgfile name=""/>
+    <group name="General">
+        <entry name="IconStyles" type="Int"><default>13</default></entry>
+        <entry name="IconCount" type="Int"><default>0</default></entry>
+        <entry name="SkullCount" type="Int"><default>0</default></entry>
+        <entry name="SpeedPixelsPerSecond" type="Int"><default>0</default></entry>
+        <entry name="RandomizeSpeed" type="Bool"><default>true</default></entry>
+        <entry name="MinimumSpeedPixelsPerSecond" type="Int"><default>20</default></entry>
+        <entry name="MaximumSpeedPixelsPerSecond" type="Int"><default>500</default></entry>
+        <entry name="SpeedPercent" type="Int"><default>0</default></entry>
+        <entry name="SizePercent" type="Int"><default>100</default></entry>
+        <entry name="RandomizeSize" type="Bool"><default>true</default></entry>
+        <entry name="MinimumSizePercent" type="Int"><default>10</default></entry>
+        <entry name="MaximumSizePercent" type="Int"><default>200</default></entry>
+        <entry name="TrailMilliseconds" type="Int"><default>256</default></entry>
+        <entry name="ColorMode" type="Int"><default>-1</default></entry>
+        <entry name="Multicolor" type="String"><default></default></entry>
+        <entry name="BackgroundMode" type="Int"><default>0</default></entry>
+        <entry name="BackgroundColor" type="Color"><default>#000000</default></entry>
+        <entry name="BackgroundImage" type="String"><default></default></entry>
+        <entry name="IconColor" type="String"><default></default></entry>
+        <entry name="SkullColor" type="Color"><default>#ff5b70</default></entry>
+    </group>
+</kcfg>

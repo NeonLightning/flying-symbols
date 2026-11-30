@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Id": "org.neonlightning.flyingsymbols",
+        "Name": "Flying Symbols",
+        "Description": "Colorful flying icons with fading trails.",
+        "Icon": "preferences-desktop-wallpaper",
+        "Version": "2.1"
+    },
+    "X-KDE-ParentApp": "org.kde.plasmashell",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

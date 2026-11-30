@@ -1,0 +1,8 @@
+.color.*/
+.installer-build.*/
+.lockscreen-installer-build.*/
+core
+core.*
+*.log
+*.tmp
+squashfs-root/

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="pride" x1="0" y1="35" x2="0" y2="155" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e40303"/>
+      <stop offset=".166666" stop-color="#e40303"/>
+      <stop offset=".166667" stop-color="#ff8c00"/>
+      <stop offset=".333332" stop-color="#ff8c00"/>
+      <stop offset=".333333" stop-color="#ffed00"/>
+      <stop offset=".499999" stop-color="#ffed00"/>
+      <stop offset=".5" stop-color="#008026"/>
+      <stop offset=".666666" stop-color="#008026"/>
+      <stop offset=".666667" stop-color="#004dff"/>
+      <stop offset=".833332" stop-color="#004dff"/>
+      <stop offset=".833333" stop-color="#750787"/>
+      <stop offset="1" stop-color="#750787"/>
+    </linearGradient>
+  </defs>
+  <text x="100" y="155" text-anchor="middle" font-family="DejaVu Sans"
+        font-size="164" fill="url(#pride)">☠</text>
+</svg>
