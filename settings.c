@@ -555,6 +555,7 @@ int show_settings(Settings settings)
     gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(mode), "Single color");
     gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(mode), "Color cycle");
     gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(mode), "Pride rainbow");
+    gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(mode), "Pride flags (random)");
     gtk_combo_box_set_active(GTK_COMBO_BOX(mode), settings.color_mode);
     mode_changed(GTK_COMBO_BOX(mode), color);
     g_signal_connect(mode, "changed", G_CALLBACK(mode_changed), color);
