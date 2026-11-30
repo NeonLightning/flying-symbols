@@ -18,7 +18,6 @@ ColumnLayout {
     property bool cfg_RandomizeSize: true
     property int cfg_MinimumSizePercent: 10
     property int cfg_MaximumSizePercent: 200
-    property alias cfg_TrailMilliseconds: trail.value
     property string cfg_Multicolor: ""
     property int cfg_ColorMode: -1
     property int cfg_BackgroundMode: 0
@@ -133,14 +132,6 @@ ColumnLayout {
                     if (value < root.cfg_MinimumSizePercent)
                         root.cfg_MinimumSizePercent = value
                 }
-                editable: true
-            }
-            Controls.SpinBox {
-                id: trail
-                Kirigami.FormData.label: qsTr("Trail length (ms)")
-                from: 0
-                to: 600
-                value: 256
                 editable: true
             }
         }

@@ -65,10 +65,6 @@ WallpaperItem {
         return lower + Math.floor(Math.random() * (upper - lower + 1))
     }
 
-    readonly property int trailMs: Math.max(0, Math.min(600, configuration?.["TrailMilliseconds"] ?? 256))
-    // Keep Qt Quick's per-symbol scenegraph small enough for the lock screen.
-    // The tail length stays user controlled while long trails use wider spacing.
-    readonly property int trailSamples: Math.min(2, Math.ceil(trailMs / 32))
     readonly property int colorMode: {
         const mode = configuration?.["ColorMode"] ?? -1
         const legacy = configuration?.["Multicolor"] ?? ""
@@ -237,35 +233,23 @@ WallpaperItem {
                 }
 
                 Component.onCompleted: spawn(true)
-                Repeater {
-                    model: root.trailSamples + 1
-
-                    delegate: Item {
+                Item {
                         id: sample
-                        required property int index
-                        readonly property real fraction: root.trailSamples > 0 ?
-                            (root.trailSamples - index) / root.trailSamples : 0
-                        readonly property real delay: fraction * root.trailMs / 1000
-                        readonly property real inverseDepth: 1 / icon.depth - icon.depthRate * delay
-                        readonly property real sampleDepth: inverseDepth > 0 ? 1 / inverseDepth : 1
+                        readonly property real sampleDepth: icon.depth
                         readonly property real shade: Math.min(1, 0.56 + 0.28 / (0.45 + sampleDepth))
-                        visible: icon.age >= delay && inverseDepth > 0
                         readonly property real glyphSize: Math.max(2, icon.unitGlyphSize / sampleDepth)
                         readonly property string vectorMask: root.vectorMasks[icon.iconStyle] ?? ""
                         readonly property string tintedVector: root.colorMode === 0 && vectorMask !== "" ?
                             root.tintedVectorPath(icon.iconStyle, icon.randomTintIndex) : ""
                         readonly property bool pride: root.colorMode === 3
-                        readonly property string symbol: root.symbolFor(icon.iconStyle, icon.glyphSeed, icon.age - delay)
-                        readonly property color tint: icon.tintAt(icon.age - delay)
+                        readonly property string symbol: root.symbolFor(icon.iconStyle, icon.glyphSeed, icon.age)
+                        readonly property color tint: icon.tintAt(icon.age)
                         readonly property color shadedTint: Qt.rgba(tint.r * shade, tint.g * shade, tint.b * shade, 1)
                         readonly property real widthScale: pride ? 1.22 : (vectorMask ? 1 : iconMetrics.boundingRect.width / 100)
                         readonly property real heightScale: pride ? 1.22 : (vectorMask ? 1 : iconMetrics.boundingRect.height / 100)
-                        readonly property real rearOffset: Math.max(0, icon.headSize - glyphSize) * 0.5 *
-                            (Math.abs(icon.directionX) * widthScale + Math.abs(icon.directionY) * heightScale)
-                        opacity: icon.spawnOpacity(icon.age - delay) *
-                            (index === root.trailSamples ? 1 : (78 - 51 * fraction) / 255)
-                        x: field.width / 2 + icon.rayX * 0.46 / sampleDepth - icon.directionX * rearOffset
-                        y: field.height / 2 + icon.rayY * 0.46 / sampleDepth - icon.directionY * rearOffset
+                        opacity: icon.spawnOpacity(icon.age)
+                        x: field.width / 2 + icon.rayX * 0.46 / sampleDepth
+                        y: field.height / 2 + icon.rayY * 0.46 / sampleDepth
 
                         Text {
                             anchors.centerIn: parent
@@ -319,7 +303,6 @@ WallpaperItem {
                             height: width
                             opacity: sample.shade
                         }
-                    }
                 }
             }
         }

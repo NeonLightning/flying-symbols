@@ -24,7 +24,7 @@ else
     kpackagetool6 --type Plasma/Wallpaper --install "$package"
 
     # Preserve this user's settings when moving from the previous package ID.
-    old_settings='IconStyles IconCount SkullCount SpeedPixelsPerSecond RandomizeSpeed MinimumSpeedPixelsPerSecond MaximumSpeedPixelsPerSecond SpeedPercent SizePercent RandomizeSize MinimumSizePercent MaximumSizePercent TrailMilliseconds ColorMode Multicolor BackgroundMode BackgroundColor BackgroundImage IconColor SkullColor'
+    old_settings='IconStyles IconCount SkullCount SpeedPixelsPerSecond RandomizeSpeed MinimumSpeedPixelsPerSecond MaximumSpeedPixelsPerSecond SpeedPercent SizePercent RandomizeSize MinimumSizePercent MaximumSizePercent ColorMode Multicolor BackgroundMode BackgroundColor BackgroundImage IconColor SkullColor'
     for key in $old_settings; do
         value=$(kreadconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper \
             --group "$old_package_id" --group General --key "$key" --default '')
