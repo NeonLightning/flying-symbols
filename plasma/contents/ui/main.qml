@@ -318,7 +318,7 @@ WallpaperItem {
                         Image {
                             anchors.centerIn: parent
                             visible: sample.prideStyle
-                            source: sample.prideFlags ? (icon.iconStyle === 0 ? "flags/skull-" + icon.prideFlag.toString().padStart(2, "0") + ".svg" : "flags/glyphs-" + icon.prideFlag.toString().padStart(2, "0") + ".png") : (icon.iconStyle === 0 ? "pride-skull.svg" : "pride-glyphs.png")
+                            source: sample.prideFlags ? (icon.iconStyle === 0 ? "pride-flags/skull-" + icon.prideFlag.toString().padStart(2, "0") + ".svg" : "pride-flags/glyphs-" + icon.prideFlag.toString().padStart(2, "0") + ".png") : (icon.iconStyle === 0 ? "pride-skull.svg" : "pride-glyphs.png")
                             sourceClipRect: icon.iconStyle === 0 ? Qt.rect(0, 0, 0, 0) :
                                 root.prideTile(icon.iconStyle, sample.symbol)
                             width: sample.glyphSize * 1.22
