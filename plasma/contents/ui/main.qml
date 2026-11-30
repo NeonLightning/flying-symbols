@@ -1,15 +1,10 @@
-import QtQuick 6.0
-import QtQuick.Effects 6.0
-import org.kde.plasma.plasmoid 2.11
+import QtQuick
+import QtQuick.Effects
+import org.kde.plasma.plasmoid
 
 WallpaperItem {
     id: root
-    readonly property var settings: typeof configuration === "undefined" || configuration === null ? ({}) : configuration
-    function setting(name, fallback) {
-        const value = settings[name]
-        return value === undefined || value === null ? fallback : value
-    }
-    readonly property int iconStyles: ((setting("IconStyles", undefined) ?? 13) & 127) || 13
+    readonly property int iconStyles: ((configuration?.["IconStyles"] ?? 13) & 127) || 13
     readonly property var glyphSets: ["☠", "", "", "", "XO", "⚑⚐", "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀ01234567"]
     readonly property var vectorMasks: ["", "skull-only.svg", "anarchy.svg", "lightning-flat.svg"]
     readonly property var enabledIcons: glyphSets.map((glyph, index) => index)
@@ -31,15 +26,15 @@ WallpaperItem {
         return Qt.rect((glyph % 8) * 200, Math.floor(glyph / 8) * 200, 200, 200)
     }
 
-    readonly property int iconCount: Math.max(1, Math.min(150, (setting("IconCount", undefined) || setting("SkullCount", undefined) || 60)))
+    readonly property int iconCount: Math.max(1, Math.min(150, (configuration?.["IconCount"] || configuration?.["SkullCount"] || 60)))
     readonly property int speedPixels: {
-        const speed = setting("SpeedPixelsPerSecond", undefined) ?? 0
-        const legacy = setting("SpeedPercent", undefined) ?? 0
+        const speed = configuration?.["SpeedPixelsPerSecond"] ?? 0
+        const legacy = configuration?.["SpeedPercent"] ?? 0
         return Math.max(1, Math.min(3000, speed || (legacy > 0 ? Math.round(legacy * 1.5) : 450)))
     }
-    readonly property bool randomizeSpeed: setting("RandomizeSpeed", undefined) ?? true
-    readonly property int minimumSpeed: clampSpeed(setting("MinimumSpeedPixelsPerSecond", undefined) ?? 20)
-    readonly property int maximumSpeed: clampSpeed(setting("MaximumSpeedPixelsPerSecond", undefined) ?? 500)
+    readonly property bool randomizeSpeed: configuration?.["RandomizeSpeed"] ?? true
+    readonly property int minimumSpeed: clampSpeed(configuration?.["MinimumSpeedPixelsPerSecond"] ?? 20)
+    readonly property int maximumSpeed: clampSpeed(configuration?.["MaximumSpeedPixelsPerSecond"] ?? 500)
 
     function clampSpeed(value) {
         return Math.max(1, Math.min(3000, value))
@@ -53,10 +48,10 @@ WallpaperItem {
         return lower + Math.floor(Math.random() * (upper - lower + 1))
     }
 
-    readonly property int sizePercent: clampSize(setting("SizePercent", undefined) ?? 100)
-    readonly property bool randomizeSize: setting("RandomizeSize", undefined) ?? true
-    readonly property int minimumSize: clampSize(setting("MinimumSizePercent", undefined) ?? 10)
-    readonly property int maximumSize: clampSize(setting("MaximumSizePercent", undefined) ?? 200)
+    readonly property int sizePercent: clampSize(configuration?.["SizePercent"] ?? 100)
+    readonly property bool randomizeSize: configuration?.["RandomizeSize"] ?? true
+    readonly property int minimumSize: clampSize(configuration?.["MinimumSizePercent"] ?? 10)
+    readonly property int maximumSize: clampSize(configuration?.["MaximumSizePercent"] ?? 200)
 
     function clampSize(value) {
         return Math.max(10, Math.min(300, value))
@@ -70,13 +65,13 @@ WallpaperItem {
         return lower + Math.floor(Math.random() * (upper - lower + 1))
     }
 
-    readonly property int trailMs: Math.max(0, Math.min(600, setting("TrailMilliseconds", undefined) ?? 256))
+    readonly property int trailMs: Math.max(0, Math.min(600, configuration?.["TrailMilliseconds"] ?? 256))
     // Keep Qt Quick's per-symbol scenegraph small enough for the lock screen.
     // The tail length stays user controlled while long trails use wider spacing.
-    readonly property int trailSamples: Math.min(1, Math.ceil(trailMs / 64))
+    readonly property int trailSamples: Math.min(2, Math.ceil(trailMs / 32))
     readonly property int colorMode: {
-        const mode = setting("ColorMode", undefined) ?? -1
-        const legacy = setting("Multicolor", undefined) ?? ""
+        const mode = configuration?.["ColorMode"] ?? -1
+        const legacy = configuration?.["Multicolor"] ?? ""
         return mode < 0 ? (legacy === "" ? 2 : (legacy === "false" || legacy === "0" ? 1 : 0)) : mode
     }
     function cycleColor(seed, stop) {
@@ -87,7 +82,7 @@ WallpaperItem {
         return Qt.rgba(((value >>> 16) & 255) / 255, ((value >>> 8) & 255) / 255, (value & 255) / 255, 1)
     }
 
-    readonly property color selectedColor: setting("IconColor", undefined) || setting("SkullColor", undefined) || "#ff5b70"
+    readonly property color selectedColor: configuration?.["IconColor"] || configuration?.["SkullColor"] || "#ff5b70"
     readonly property var iconColors: [
         "#ff5b70", "#ff9c43", "#ffe060", "#9bff68", "#48f5be",
         "#50d6ff", "#6d8fff", "#bc7bff", "#ff71da"
@@ -99,9 +94,9 @@ WallpaperItem {
         return name ? `tints/${name}-${colorIndex}.svg` : ""
     }
 
-    readonly property int backgroundMode: setting("BackgroundMode", undefined) ?? 0
-    readonly property color backgroundColor: setting("BackgroundColor", undefined) ?? "#000000"
-    readonly property string backgroundImage: setting("BackgroundImage", undefined) ?? ""
+    readonly property int backgroundMode: configuration?.["BackgroundMode"] ?? 0
+    readonly property color backgroundColor: configuration?.["BackgroundColor"] ?? "#000000"
+    readonly property string backgroundImage: configuration?.["BackgroundImage"] ?? ""
 
     TextMetrics {
         id: iconMetrics
@@ -149,7 +144,7 @@ WallpaperItem {
 
         Timer {
             id: clock
-            interval: 40
+            interval: 33
             repeat: true
             running: root.visible
             property double lastTick: Date.now()
