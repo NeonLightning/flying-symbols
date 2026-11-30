@@ -1,6 +1,6 @@
 import QtQuick 6.0
 import QtQuick.Effects 6.0
-import org.kde.plasma.plasmoid 6.0
+import org.kde.plasma.plasmoid 2.11
 
 WallpaperItem {
     id: root
@@ -73,7 +73,7 @@ WallpaperItem {
     readonly property int trailMs: Math.max(0, Math.min(600, setting("TrailMilliseconds", undefined) ?? 256))
     // Keep Qt Quick's per-symbol scenegraph small enough for the lock screen.
     // The tail length stays user controlled while long trails use wider spacing.
-    readonly property int trailSamples: Math.min(2, Math.ceil(trailMs / 32))
+    readonly property int trailSamples: Math.min(1, Math.ceil(trailMs / 64))
     readonly property int colorMode: {
         const mode = setting("ColorMode", undefined) ?? -1
         const legacy = setting("Multicolor", undefined) ?? ""
@@ -149,7 +149,7 @@ WallpaperItem {
 
         Timer {
             id: clock
-            interval: 33
+            interval: 40
             repeat: true
             running: root.visible
             property double lastTick: Date.now()
