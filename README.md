@@ -2,7 +2,7 @@
 
 Flying Symbols is a fullscreen symbol screensaver with a configurable Plasma 6 lockscreen wallpaper.
 
-Run `./flyingsymbols` to start it, `./flyingsymbols --config` to edit settings, or `./flyingsymbols --end` to close a running instance. The color options include the original Pride rainbow and Pride flags, which shuffles 30 pride flag palettes and deals them out without repeats until reshuffling.
+Run `./flyingsymbols` to start it, `./flyingsymbols --config` to edit settings, or `./flyingsymbols --end` to close a running instance. The color options include the original Pride rainbow and Pride flags, which shuffles 30 pride flag palettes and deals them out without repeats until reshuffling. The icon choices now also include a basic smiley and a pirate smiley with an eyepatch. Both use transparent stencil artwork so the color modes can tint them.
 
 ## Installers
 
@@ -23,7 +23,9 @@ Build them with `./package-installer.sh` and `./package-lockscreen-installer.sh`
 
 ## Screenshots
 
-Captured from the standalone app at 1600×900. Each setup uses a 256 ms trail; randomized motion means each capture differs.
+Captured from the standalone app at 1600×900. Randomized motion means each capture differs.
+
+The new smiley symbols use transparent stencil artwork based on the supplied pirate-smiley reference. The yellow face area is transparent, and the original black marks become the recolorable symbol.
 
 | Pride flags (random) | Pride rainbow |
 | --- | --- |
@@ -39,3 +41,8 @@ Captured from the standalone app at 1600×900. Each setup uses a 256 ms trail; r
 | --- |
 | <img src="screenshots/single-color-solid-background.png" width="640" alt="Flying Symbols using single color on a blue solid background"> |
 | 45 skull, anarchy, and lightning icons; selected icon color; solid blue background |
+
+| Pirate smiley stencil | Smiley stencil color modes |
+| --- | --- |
+| <img src="screenshots/pirate-stencil-preview.png" width="640" alt="White pirate smiley stencil with the eyepatch strap extending to the right edge"> | <img src="screenshots/stencil-color-modes.png" width="640" alt="Smiley stencil in random colors, color cycle, Pride rainbow, and randomized Pride flag palettes"> |
+| Pirate smiley stencil in white | Both smileys across four color modes |

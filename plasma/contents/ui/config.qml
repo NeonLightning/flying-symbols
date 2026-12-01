@@ -6,6 +6,9 @@ import org.kde.kirigami as Kirigami
 
 ColumnLayout {
     id: root
+    anchors.fill: parent
+    spacing: Kirigami.Units.smallSpacing
+
     property int cfg_IconStyles: 13
     property int cfg_IconCount: 0
     property int cfg_SkullCount: 0
@@ -26,18 +29,28 @@ ColumnLayout {
     property string cfg_IconColor: ""
     property color cfg_SkullColor: "#ff5b70"
 
-    Controls.TabBar {
-        id: tabs
+    Item {
         Layout.fillWidth: true
+        implicitHeight: tabs.implicitHeight
 
-        Controls.TabButton { text: qsTr("Animation") }
-        Controls.TabButton { text: qsTr("Icon Styles") }
-        Controls.TabButton { text: qsTr("Colors") }
-        Controls.TabButton { text: qsTr("Background") }
+        Controls.TabBar {
+            id: tabs
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            width: implicitWidth
+
+            Controls.TabButton { text: qsTr("Motion") }
+            Controls.TabButton { text: qsTr("Styles") }
+            Controls.TabButton { text: qsTr("Colors") }
+            Controls.TabButton { text: qsTr("Background") }
+        }
     }
 
     StackLayout {
         Layout.fillWidth: true
+        Layout.fillHeight: true
+        Layout.minimumHeight: 300
+        Layout.alignment: Qt.AlignTop
         currentIndex: tabs.currentIndex
 
         Kirigami.FormLayout {
@@ -136,28 +149,43 @@ ColumnLayout {
             }
         }
 
-        ColumnLayout {
-            Layout.alignment: Qt.AlignTop
+        Controls.ScrollView {
+            id: stylesScroll
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
 
-            Repeater {
-                model: [qsTr("☠  Skull and crossbones"), qsTr("💀  Skull"), qsTr("Anarchy symbol"),
-                    qsTr("Flat-top lightning bolt"), qsTr("X O  X’s and O’s"), qsTr("⚑  Flags"),
-                    qsTr("ｶ  Matrix-style symbols")]
+            contentWidth: availableWidth
 
-                delegate: Controls.CheckBox {
-                    required property int index
-                    required property string modelData
-                    readonly property int bit: 1 << index
-                    text: modelData
-                    checked: ((root.cfg_IconStyles || 13) & bit) !== 0
-                    enabled: !checked || (root.cfg_IconStyles || 13) !== bit
-                    onToggled: {
-                        const mask = root.cfg_IconStyles || 13
-                        const next = checked ? (mask | bit) : (mask & ~bit)
-                        if (next)
-                            root.cfg_IconStyles = next
+            ColumnLayout {
+                id: stylesList
+                width: Math.min(implicitWidth, stylesScroll.availableWidth)
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Kirigami.Units.smallSpacing
+
+                Repeater {
+                    model: [qsTr("Skull and crossbones"), qsTr("Skull"), qsTr("Anarchy symbol"),
+                        qsTr("Flat-top lightning bolt"), qsTr("X and O"), qsTr("Flags"),
+                        qsTr("Matrix-style symbols"), qsTr("Smiley face"),
+                        qsTr("Pirate smiley (eyepatch)")]
+
+                    delegate: Controls.CheckBox {
+                        required property int index
+                        required property string modelData
+                        Layout.fillWidth: true
+                        readonly property int bit: 1 << index
+                        text: modelData
+                        checked: ((root.cfg_IconStyles || 13) & bit) !== 0
+                        enabled: !checked || (root.cfg_IconStyles || 13) !== bit
+                        onToggled: {
+                            const mask = root.cfg_IconStyles || 13
+                            const next = checked ? (mask | bit) : (mask & ~bit)
+                            if (next)
+                                root.cfg_IconStyles = next
+                        }
                     }
                 }
+                Item { Layout.fillHeight: true }
             }
         }
 

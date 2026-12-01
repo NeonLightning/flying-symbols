@@ -120,13 +120,13 @@ static const Uint32 glyphs[] = {
     0x2620, 0, 0, 0, 'X', 'O', 0x2691, 0x2690,
     0xff71, 0xff72, 0xff73, 0xff74, 0xff75, 0xff76, 0xff77, 0xff78,
     0xff79, 0xff7a, 0xff7b, 0xff7c, 0xff7d, 0xff7e, 0xff7f, 0xff80,
-    '0', '1', '2', '3', '4', '5', '6', '7'
+    '0', '1', '2', '3', '4', '5', '6', '7', 0, 0
 };
 
 static const struct {
     int start, count;
 } icon_glyphs[ICON_STYLE_COUNT] = {
-    {0, 1}, {1, 1}, {2, 1}, {3, 1}, {4, 2}, {6, 2}, {8, 24}
+    {0, 1}, {1, 1}, {2, 1}, {3, 1}, {4, 2}, {6, 2}, {8, 24}, {32, 1}, {33, 1}
 };
 
 typedef struct { SDL_Texture *texture; SDL_Surface *mask; double aspect; } Glyph;
@@ -147,7 +147,7 @@ static SDL_Surface *pride_glyph(SDL_Surface *glyph,int flag)
  SDL_Surface *s=SDL_ConvertSurfaceFormat(glyph,SDL_PIXELFORMAT_RGBA32,0); if(!s)return NULL;
  if(SDL_LockSurface(s)<0){SDL_FreeSurface(s);return NULL;} int top=s->h,bottom=-1;
  for(int y=0;y<s->h;y++){Uint8*r=(Uint8*)s->pixels+y*s->pitch;for(int x=0;x<s->w;x++)if(r[x*4+3]){top=SDL_min(top,y);bottom=y;break;}}
- int bands=flag_bands[flag]; for(int y=top;y<=bottom;y++){Uint8*r=(Uint8*)s->pixels+y*s->pitch;int band=(y-top)*bands/(bottom-top+1);for(int x=0;x<s->w;x++)SDL_memcpy(r+x*4,flag_rgb[flag][band],3);}
+ int bands=flag_bands[flag]; for(int y=top;y<=bottom;y++){Uint8*r=(Uint8*)s->pixels+y*s->pitch;int band=(y-top)*bands/(bottom-top+1);for(int x=0;x<s->w;x++)if(r[x*4+3] && r[x*4]>180 && r[x*4+1]>180 && r[x*4+2]>180)SDL_memcpy(r+x*4,flag_rgb[flag][band],3);}
  SDL_UnlockSurface(s);return s;
 }
 
@@ -163,14 +163,29 @@ static SDL_Surface *vector_glyph(int style)
             "13-36 12-8 29-7 40 0Z M18 89 27 92 55 22 75 98 83 95 59 3 52 7Z M6 63 7 70 96 52 94 45Z",
         [ICON_LIGHTNING] = "M43 8H76L58 42H81L30 94 43 59H22Z"
     };
-    if (style < 0 || style >= ICON_STYLE_COUNT || !paths[style])
+    if (style < 0 || style >= ICON_STYLE_COUNT ||
+        (!paths[style] && style != ICON_SMILEY && style != ICON_PIRATE_SMILEY))
         return NULL;
 
-    // Match the white SVG masks used by Plasma.
-    char *svg = g_strdup_printf(
-        "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 100 100'>"
-        "<path fill='white' fill-rule='%s' d='%s'/></svg>",
-        style == ICON_SKULL ? "evenodd" : "nonzero", paths[style]);
+    char *svg;
+    if (style == ICON_SMILEY || style == ICON_PIRATE_SMILEY) {
+        const char *features = style == ICON_PIRATE_SMILEY
+            ? "<path d='M22 14L95 39' stroke='white' stroke-width='3' stroke-linecap='round'/>"
+              "<ellipse cx='68' cy='35' rx='17' ry='12' transform='rotate(17 68 35)' fill='white'/>"
+              "<ellipse cx='35' cy='37' rx='8' ry='11' fill='white'/>"
+            : "<ellipse cx='35' cy='37' rx='8' ry='11' fill='white'/><ellipse cx='67' cy='37' rx='8' ry='11' fill='white'/>";
+        svg = g_strdup_printf(
+            "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 100 100'>"
+            "<circle cx='50' cy='50' r='46' fill='none' stroke='white' stroke-width='6'/>"
+            "%s"
+            "<path d='M19 54Q25 80 52 82Q78 80 83 54' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'/>"
+            "</svg>", features);
+    } else {
+        svg = g_strdup_printf(
+            "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 100 100'>"
+            "<path fill='white' fill-rule='%s' d='%s'/></svg>",
+            style == ICON_SKULL ? "evenodd" : "nonzero", paths[style]);
+    }
     GError *error = NULL;
     RsvgHandle *handle = rsvg_handle_new_from_data((const guint8 *)svg, strlen(svg), &error);
     g_free(svg);

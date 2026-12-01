@@ -4,9 +4,9 @@ import org.kde.plasma.plasmoid
 
 WallpaperItem {
     id: root
-    readonly property int iconStyles: ((configuration?.["IconStyles"] ?? 13) & 127) || 13
-    readonly property var glyphSets: ["☠", "", "", "", "XO", "⚑⚐", "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀ01234567"]
-    readonly property var vectorMasks: ["", "skull-only.svg", "anarchy.svg", "lightning-flat.svg"]
+    readonly property int iconStyles: ((configuration?.["IconStyles"] ?? 13) & 511) || 13
+    readonly property var glyphSets: ["☠", "", "", "", "XO", "⚑⚐", "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀ01234567", "☺", ""]
+    readonly property var vectorMasks: ["", "skull-only.svg", "anarchy.svg", "lightning-flat.svg", "", "", "", "", "smiley.svg", "pirate-smiley.svg"]
     readonly property var enabledIcons: glyphSets.map((glyph, index) => index)
         .filter(index => (iconStyles & (1 << index)) !== 0)
 
@@ -36,6 +36,17 @@ WallpaperItem {
         if (style === 6)
             position += Math.floor(Math.max(0, age) * 10) * ((seed & 1) ? 5 : 7)
         return symbols[position % symbols.length]
+    }
+
+    function prideSource(style, flagMode, flagIndex) {
+        const suffix = flagMode ? flagIndex.toString().padStart(2, "0") : ""
+        if (style === 0)
+            return flagMode ? "pride-flags/skull-" + suffix + ".svg" : "pride-skull.svg"
+        if (style === 7)
+            return flagMode ? "pride-flags/smiley-" + suffix + ".svg" : "pride-smiley.svg"
+        if (style === 8)
+            return flagMode ? "pride-flags/pirate-smiley-" + suffix + ".svg" : "pride-pirate-smiley.svg"
+        return flagMode ? "pride-flags/glyphs-" + suffix + ".png" : "pride-glyphs.png"
     }
 
     function prideTile(style, symbol) {
@@ -101,7 +112,7 @@ WallpaperItem {
         "#ff5b70", "#ff9c43", "#ffe060", "#9bff68", "#48f5be",
         "#50d6ff", "#6d8fff", "#bc7bff", "#ff71da"
     ]
-    readonly property var tintedVectorNames: ["", "skull", "anarchy", "lightning"]
+    readonly property var tintedVectorNames: ["", "skull", "anarchy", "lightning", "", "", "", "", "", ""]
 
     function tintedVectorPath(style, colorIndex) {
         const name = tintedVectorNames[style] ?? ""
@@ -318,8 +329,8 @@ WallpaperItem {
                         Image {
                             anchors.centerIn: parent
                             visible: sample.prideStyle
-                            source: sample.prideFlags ? (icon.iconStyle === 0 ? "pride-flags/skull-" + icon.prideFlag.toString().padStart(2, "0") + ".svg" : "pride-flags/glyphs-" + icon.prideFlag.toString().padStart(2, "0") + ".png") : (icon.iconStyle === 0 ? "pride-skull.svg" : "pride-glyphs.png")
-                            sourceClipRect: icon.iconStyle === 0 ? Qt.rect(0, 0, 0, 0) :
+                            source: root.prideSource(icon.iconStyle, sample.prideFlags, icon.prideFlag)
+                            sourceClipRect: icon.iconStyle === 0 || icon.iconStyle >= 7 ? Qt.rect(0, 0, 0, 0) :
                                 root.prideTile(icon.iconStyle, sample.symbol)
                             width: sample.glyphSize * 1.22
                             height: width

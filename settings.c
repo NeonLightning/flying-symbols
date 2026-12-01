@@ -487,6 +487,115 @@ static GtkGrid *add_tab(GtkNotebook *notebook, const char *title)
     return GTK_GRID(grid);
 }
 
+
+static void draw_style_icon(GtkWidget *widget, cairo_t *cr, gpointer data)
+{
+    int style = GPOINTER_TO_INT(data);
+    GtkAllocation allocation;
+    gtk_widget_get_allocation(widget, &allocation);
+    double side = MIN(allocation.width, allocation.height);
+    if (side <= 0)
+        return;
+
+    GdkRGBA color;
+    gtk_style_context_get_color(gtk_widget_get_style_context(widget),
+                                gtk_widget_get_state_flags(widget), &color);
+    cairo_save(cr);
+    cairo_translate(cr, (allocation.width - side) / 2, (allocation.height - side) / 2);
+    cairo_scale(cr, side / 100.0, side / 100.0);
+    cairo_set_source_rgba(cr, color.red, color.green, color.blue, color.alpha);
+    cairo_set_line_width(cr, 5.0);
+    cairo_set_line_cap(cr, CAIRO_LINE_CAP_ROUND);
+    cairo_set_line_join(cr, CAIRO_LINE_JOIN_ROUND);
+
+    if (style == ICON_SMILEY || style == ICON_PIRATE_SMILEY) {
+        cairo_arc(cr, 50, 50, 46, 0, 6.283185307179586);
+        cairo_stroke(cr);
+        if (style == ICON_PIRATE_SMILEY) {
+            cairo_move_to(cr, 22, 14);
+            cairo_line_to(cr, 95, 39);
+            cairo_stroke(cr);
+            cairo_save(cr);
+            cairo_translate(cr, 68, 35);
+            cairo_rotate(cr, 17.0 * 0.017453292519943295);
+            cairo_scale(cr, 17, 12);
+            cairo_arc(cr, 0, 0, 1, 0, 6.283185307179586);
+            cairo_restore(cr);
+            cairo_fill(cr);
+            cairo_save(cr);
+            cairo_translate(cr, 35, 37);
+            cairo_scale(cr, 8, 11);
+            cairo_arc(cr, 0, 0, 1, 0, 6.283185307179586);
+            cairo_restore(cr);
+            cairo_fill(cr);
+        } else {
+            cairo_save(cr);
+            cairo_translate(cr, 35, 37);
+            cairo_scale(cr, 8, 11);
+            cairo_arc(cr, 0, 0, 1, 0, 6.283185307179586);
+            cairo_restore(cr);
+            cairo_fill(cr);
+            cairo_save(cr);
+            cairo_translate(cr, 67, 37);
+            cairo_scale(cr, 8, 11);
+            cairo_arc(cr, 0, 0, 1, 0, 6.283185307179586);
+            cairo_restore(cr);
+            cairo_fill(cr);
+        }
+        cairo_move_to(cr, 19, 54);
+        cairo_curve_to(cr, 25, 80, 78, 80, 83, 54);
+        cairo_stroke(cr);
+    } else if (style == ICON_SKULL || style == ICON_CROSSBONES) {
+        if (style == ICON_CROSSBONES) {
+            cairo_set_line_width(cr, 9.0);
+            cairo_move_to(cr, 23, 80); cairo_line_to(cr, 77, 54); cairo_stroke(cr);
+            cairo_move_to(cr, 25, 53); cairo_line_to(cr, 77, 81); cairo_stroke(cr);
+            cairo_arc(cr, 20, 82, 5, 0, 6.283185307179586); cairo_fill(cr);
+            cairo_arc(cr, 80, 52, 5, 0, 6.283185307179586); cairo_fill(cr);
+            cairo_arc(cr, 21, 52, 5, 0, 6.283185307179586); cairo_fill(cr);
+            cairo_arc(cr, 81, 82, 5, 0, 6.283185307179586); cairo_fill(cr);
+        }
+        cairo_set_line_width(cr, 5.0);
+        cairo_move_to(cr, 20, 49);
+        cairo_curve_to(cr, 17, 22, 32, 12, 50, 12);
+        cairo_curve_to(cr, 70, 12, 84, 25, 81, 50);
+        cairo_line_to(cr, 76, 65);
+        cairo_line_to(cr, 70, 65); cairo_line_to(cr, 70, 82);
+        cairo_line_to(cr, 30, 82); cairo_line_to(cr, 30, 65);
+        cairo_line_to(cr, 24, 65); cairo_close_path(cr);
+        cairo_stroke(cr);
+        cairo_arc(cr, 37, 45, 6, 0, 6.283185307179586); cairo_fill(cr);
+        cairo_arc(cr, 63, 45, 6, 0, 6.283185307179586); cairo_fill(cr);
+        cairo_move_to(cr, 50, 51); cairo_line_to(cr, 46, 58); cairo_line_to(cr, 54, 58);
+        cairo_close_path(cr); cairo_fill(cr);
+        for (int x = 38; x <= 62; x += 8) {
+            cairo_move_to(cr, x, 67); cairo_line_to(cr, x, 80);
+        }
+        cairo_stroke(cr);
+    } else {
+        // Keep a quiet aligned icon gutter for styles without a dedicated preview.
+        cairo_set_line_width(cr, 3.0);
+        if (style == ICON_LIGHTNING) {
+            cairo_move_to(cr, 56, 12); cairo_line_to(cr, 74, 12); cairo_line_to(cr, 57, 46);
+            cairo_line_to(cr, 76, 46); cairo_line_to(cr, 33, 90); cairo_line_to(cr, 44, 58);
+            cairo_line_to(cr, 27, 58); cairo_close_path(cr); cairo_fill(cr);
+        } else if (style == ICON_ANARCHY) {
+            cairo_arc(cr, 50, 50, 36, 0, 6.283185307179586); cairo_stroke(cr);
+            cairo_move_to(cr, 29, 72); cairo_line_to(cr, 50, 25); cairo_line_to(cr, 72, 72);
+            cairo_stroke(cr); cairo_move_to(cr, 38, 59); cairo_line_to(cr, 62, 59); cairo_stroke(cr);
+        } else if (style == ICON_XO) {
+            cairo_move_to(cr, 24, 26); cairo_line_to(cr, 45, 69);
+            cairo_move_to(cr, 45, 26); cairo_line_to(cr, 24, 69); cairo_stroke(cr);
+            cairo_arc(cr, 72, 48, 18, 0, 6.283185307179586); cairo_stroke(cr);
+        } else if (style == ICON_FLAGS) {
+            cairo_move_to(cr, 31, 88); cairo_line_to(cr, 31, 17); cairo_stroke(cr);
+            cairo_move_to(cr, 34, 20); cairo_line_to(cr, 73, 27); cairo_line_to(cr, 56, 41);
+            cairo_line_to(cr, 34, 38); cairo_close_path(cr); cairo_fill(cr);
+        }
+    }
+    cairo_restore(cr);
+}
+
 static void icon_toggled(GtkToggleButton *button, gpointer data)
 {
     GtkWidget **icons = data;
@@ -599,12 +708,23 @@ int show_settings(Settings settings)
     add_row(animation, 9, "_Trail length (ms)", trail);
 
     const char *icon_labels[] = {
-        "☠  Skull and crossbones", "💀  Skull", "Anarchy symbol", "Flat-top lightning bolt",
-        "X O  X’s and O’s", "⚑  Flags", "ｶ  Matrix-style symbols"
+        "Skull and crossbones", "Skull", "Anarchy symbol", "Flat-top lightning bolt",
+        "X and O", "Flags", "Matrix-style symbols", "Smiley face",
+        "Pirate smiley (eyepatch)"
     };
     GtkWidget *icons[ICON_STYLE_COUNT];
     for (int i = 0; i < ICON_STYLE_COUNT; ++i) {
-        icons[i] = gtk_check_button_new_with_label(icon_labels[i]);
+        icons[i] = gtk_check_button_new();
+        GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+        GtkWidget *preview = gtk_drawing_area_new();
+        GtkWidget *label = gtk_label_new(icon_labels[i]);
+        gtk_widget_set_size_request(preview, 24, 24);
+        gtk_widget_set_halign(label, GTK_ALIGN_START);
+        gtk_widget_set_hexpand(label, TRUE);
+        g_signal_connect(preview, "draw", G_CALLBACK(draw_style_icon), GINT_TO_POINTER(i));
+        gtk_box_pack_start(GTK_BOX(row), preview, FALSE, FALSE, 0);
+        gtk_box_pack_start(GTK_BOX(row), label, TRUE, TRUE, 0);
+        gtk_container_add(GTK_CONTAINER(icons[i]), row);
         gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(icons[i]), (settings.icon_styles & (1u << i)) != 0);
         gtk_grid_attach(icon_styles, icons[i], 0, i, 1, 1);
     }

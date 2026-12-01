@@ -52,6 +52,27 @@ for palette in PALETTES:
     "static const unsigned char flag_rgb[PRIDE_FLAG_COUNT][8][3] = {\n"+",\n".join(rows)+"\n};\n"
     "static const unsigned char flag_bands[PRIDE_FLAG_COUNT] = {"+", ".join(str(len(p)) for p in PALETTES)+"};\n"
     "#endif\n")
+# Use these simple SVG designs for the new face styles.
+def face_svg(palette, pirate):
+    stops=[]
+    for i,color in enumerate(palette):
+        stops.append(f'<stop offset="{i/len(palette):.6f}" stop-color="#{color}"/>')
+        stops.append(f'<stop offset="{(i+1)/len(palette):.6f}" stop-color="#{color}"/>')
+    face="<circle cx='50' cy='50' r='46' fill='none' stroke='url(#flag)' stroke-width='6'/>"
+    if pirate:
+        eyes="<path d='M22 14L95 39' stroke='url(#flag)' stroke-width='3' stroke-linecap='round'/>"
+        eyes+="<ellipse cx='68' cy='35' rx='17' ry='12' transform='rotate(17 68 35)' fill='url(#flag)'/>"
+        eyes+="<ellipse cx='35' cy='37' rx='8' ry='11' fill='url(#flag)'/>"
+    else:
+        eyes="<ellipse cx='35' cy='37' rx='8' ry='11' fill='url(#flag)'/><ellipse cx='67' cy='37' rx='8' ry='11' fill='url(#flag)'/>"
+    smile="<path d='M19 54Q25 80 52 82Q78 80 83 54' fill='none' stroke='url(#flag)' stroke-width='3' stroke-linecap='round'/>"
+    return "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' width='200' height='200'><defs><linearGradient id='flag' x1='0' y1='0' x2='0' y2='100' gradientUnits='userSpaceOnUse'>"+"".join(stops)+"</linearGradient></defs>"+face+eyes+smile+"</svg>\n"
+
+rainbow=PALETTES[1]
+(ui/"smiley.svg").write_text(face_svg(["ffffff"], False).replace("url(#flag)", "#ffffff"))
+(ui/"pride-smiley.svg").write_text(face_svg(rainbow, False))
+(ui/"pride-pirate-smiley.svg").write_text(face_svg(rainbow, True))
+(ui/"pirate-smiley.svg").write_text(face_svg(["ffffff"], True).replace("url(#flag)", "#ffffff"))
 # Build per-flag sprite atlases from the alpha masks. Keep each icon's stripes
 # contained in its own 200px tile so the Plasma lockscreen can clip the sprite.
 source=Image.open(ui/"pride-glyphs.png").convert("RGBA")
@@ -79,4 +100,6 @@ for flag,palette in enumerate(PALETTES):
         stops.append(f'<stop offset="{pos:.6f}" stop-color="#{color}"/><stop offset="{(i+1)/len(palette):.6f}" stop-color="#{color}"/>')
     svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200"><defs><linearGradient id="flag" x1="0" y1="35" x2="0" y2="155" gradientUnits="userSpaceOnUse">'+''.join(stops)+'</linearGradient></defs><text x="100" y="155" text-anchor="middle" font-family="DejaVu Sans" font-size="164" fill="url(#flag)">☠</text></svg>\n'
     (flags/f"skull-{flag:02d}.svg").write_text(svg)
+    (flags/f"smiley-{flag:02d}.svg").write_text(face_svg(palette, False))
+    (flags/f"pirate-smiley-{flag:02d}.svg").write_text(face_svg(palette, True))
 
